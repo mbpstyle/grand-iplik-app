@@ -183,96 +183,113 @@ const BirimMaliyetPage = () => {
   const [eurTry, setEurTry] = useState(38.50);
   const [usdTry, setUsdTry] = useState(36.20);
   const [eurUsd, setEurUsd] = useState(1.06);
-  const [hammaddeFiyatUsd, setHammaddeFiyatUsd] = useState(1.05);
-  const [yagKayipOrani, setYagKayipOrani] = useState(70);
-  const [seciliUrun, setSeciliUrun] = useState(null);
+  const [tab, setTab] = useState("aylik"); // aylik | teklif | urun
 
-  // Hammadde kilo/fiyat girişleri
-  const [hammaddeGirisler, setHammaddeGirisler] = useState([
+  // ─── AYLIK MALİYET GİRİŞLERİ ───
+  const [aylikAy, setAylikAy] = useState("2026-04");
+  const [hmData, setHmData] = useState([
     { id: 1, ad: "NATPET", kg: 472000, fiyatUsd: 1.05 },
     { id: 2, ad: "EPP", kg: 11500, fiyatUsd: 1.12 },
-    { id: 3, ad: "BASELL", kg: 0, fiyatUsd: 1.18 },
+    { id: 3, ad: "BASELL", kg: 5000, fiyatUsd: 1.18 },
   ]);
-  const [hmShow, setHmShow] = useState(false);
-  const [hmForm, setHmForm] = useState({ ad: "", kg: 0, fiyatUsd: 1.0 });
-
-  // Boya kilo/fiyat girişleri
-  const [boyaGirisler, setBoyaGirisler] = useState([
+  const [byData, setByData] = useState([
     { id: 1, kod: "CLARIANT 82332872", renk: "CEVİZ", kg: 108, fiyatEur: 4.96 },
     { id: 2, kod: "BN8581181", renk: "A.YESİL", kg: 114.8, fiyatEur: 5.40 },
     { id: 3, kod: "CLARIANT 12333541", renk: "KREM", kg: 102.8, fiyatEur: 3.00 },
     { id: 4, kod: "AVIENT bordo", renk: "BORDO", kg: 113, fiyatEur: 9.05 },
     { id: 5, kod: "KRITILEN 4410", renk: "SİYAH", kg: 85, fiyatEur: 12.00 },
   ]);
+  const [yagData, setYagData] = useState([
+    { id: 1, ad: "HIGEN Spin Finish", kg: 7200, fiyatEur: 2.80 },
+  ]);
+  const [genelGiderler, setGenelGiderler] = useState({
+    iscilikTry: 850000, elektrikTry: 420000, suTry: 18000, dogalgazTry: 195000, bakim: 65000, diger: 30000
+  });
+  const [aylikUretimKg, setAylikUretimKg] = useState(488000);
+
+  // Modal states
+  const [hmShow, setHmShow] = useState(false);
+  const [hmForm, setHmForm] = useState({ ad: "", kg: 0, fiyatUsd: 1.0 });
   const [byShow, setByShow] = useState(false);
   const [byForm, setByForm] = useState({ kod: "", renk: "", kg: 0, fiyatEur: 0 });
+  const [ygShow, setYgShow] = useState(false);
+  const [ygForm, setYgForm] = useState({ ad: "", kg: 0, fiyatEur: 0 });
 
-  const hmEkle = () => { setHammaddeGirisler([...hammaddeGirisler, { ...hmForm, id: Date.now(), kg: parseFloat(hmForm.kg) || 0, fiyatUsd: parseFloat(hmForm.fiyatUsd) || 0 }]); setHmShow(false); showToast("Hammadde eklendi"); setHmForm({ ad: "", kg: 0, fiyatUsd: 1.0 }); };
-  const hmSil = (id) => { setHammaddeGirisler(hammaddeGirisler.filter(h => h.id !== id)); showToast("Hammadde silindi"); };
-  const byEkle = () => { setBoyaGirisler([...boyaGirisler, { ...byForm, id: Date.now(), kg: parseFloat(byForm.kg) || 0, fiyatEur: parseFloat(byForm.fiyatEur) || 0 }]); setByShow(false); showToast("Boya eklendi"); setByForm({ kod: "", renk: "", kg: 0, fiyatEur: 0 }); };
-  const bySil = (id) => { setBoyaGirisler(boyaGirisler.filter(b => b.id !== id)); showToast("Boya silindi"); };
+  const hmEkle = () => { setHmData([...hmData, { ...hmForm, id: Date.now(), kg: parseFloat(hmForm.kg)||0, fiyatUsd: parseFloat(hmForm.fiyatUsd)||0 }]); setHmShow(false); showToast("Hammadde eklendi"); setHmForm({ ad: "", kg: 0, fiyatUsd: 1.0 }); };
+  const byEkle = () => { setByData([...byData, { ...byForm, id: Date.now(), kg: parseFloat(byForm.kg)||0, fiyatEur: parseFloat(byForm.fiyatEur)||0 }]); setByShow(false); showToast("Boya eklendi"); setByForm({ kod: "", renk: "", kg: 0, fiyatEur: 0 }); };
+  const ygEkle = () => { setYagData([...yagData, { ...ygForm, id: Date.now(), kg: parseFloat(ygForm.kg)||0, fiyatEur: parseFloat(ygForm.fiyatEur)||0 }]); setYgShow(false); showToast("Yag eklendi"); setYgForm({ ad: "", kg: 0, fiyatEur: 0 }); };
 
-  const toplamHammaddeKg = hammaddeGirisler.reduce((s, h) => s + h.kg, 0);
-  const toplamHammaddeMaliyet = hammaddeGirisler.reduce((s, h) => s + h.kg * h.fiyatUsd, 0);
-  const ortHammaddeFiyat = toplamHammaddeKg > 0 ? toplamHammaddeMaliyet / toplamHammaddeKg : 0;
-  const toplamBoyaKg = boyaGirisler.reduce((s, b) => s + b.kg, 0);
-  const toplamBoyaMaliyet = boyaGirisler.reduce((s, b) => s + b.kg * b.fiyatEur, 0);
-  const ortBoyaFiyat = toplamBoyaKg > 0 ? toplamBoyaMaliyet / toplamBoyaKg : 0;
+  // Hesaplamalar
+  const topHmUsd = hmData.reduce((s, h) => s + h.kg * h.fiyatUsd, 0);
+  const topHmKg = hmData.reduce((s, h) => s + h.kg, 0);
+  const topByEur = byData.reduce((s, b) => s + b.kg * b.fiyatEur, 0);
+  const topByKg = byData.reduce((s, b) => s + b.kg, 0);
+  const topYgEur = yagData.reduce((s, y) => s + y.kg * y.fiyatEur, 0);
+  const topYgKg = yagData.reduce((s, y) => s + y.kg, 0);
+  const topByUsd = topByEur * eurUsd;
+  const topYgUsd = topYgEur * eurUsd;
+  const genelTopTry = Object.values(genelGiderler).reduce((s, v) => s + v, 0);
+  const genelTopUsd = usdTry > 0 ? genelTopTry / usdTry : 0;
+  const topMaliyetUsd = topHmUsd + topByUsd + topYgUsd + genelTopUsd;
+  const birimMaliyetUsd = aylikUretimKg > 0 ? topMaliyetUsd / aylikUretimKg : 0;
+  const birimMaliyetTry = birimMaliyetUsd * usdTry;
 
-  const hesapla = (urun) => {
-    const netKg = urun.uretilenNet;
-    const brutKg = netKg + Math.max(0, urun.fireKg);
-    const blendToplam = urun.hammaddeOran + urun.boyaOran;
-    const blendHatali = Math.abs(blendToplam - 100) > 0.01;
+  // ─── TEKLİF HESAPLAYICI ───
+  const [teklifTonaj, setTeklifTonaj] = useState(5000);
+  const [teklifDtex, setTeklifDtex] = useState("2500X3 FRZ");
+  const [teklifBoyaOran, setTeklifBoyaOran] = useState(2.0);
+  const [teklifBoyaFiyat, setTeklifBoyaFiyat] = useState(5.0);
+  const [teklifYagOran, setTeklifYagOran] = useState(1.5);
+  const [teklifFireOran, setTeklifFireOran] = useState(3.5);
+  const [teklifHmFiyat, setTeklifHmFiyat] = useState(1.05);
 
-    const hammaddeKg = brutKg * (urun.hammaddeOran / 100);
-    const boyaKg = brutKg * (urun.boyaOran / 100);
-    const yagKullanilanKg = brutKg * (urun.yagOran / 100);
-    const yagKalanKg = yagKullanilanKg * ((100 - yagKayipOrani) / 100);
-    const yagKayipKg = yagKullanilanKg * (yagKayipOrani / 100);
+  const tekBrutKg = teklifTonaj / (1 - teklifFireOran / 100);
+  const tekHmKg = tekBrutKg * (100 - teklifBoyaOran) / 100;
+  const tekByKg = tekBrutKg * teklifBoyaOran / 100;
+  const tekYgKg = tekBrutKg * teklifYagOran / 100;
+  const tekFireKg = tekBrutKg - teklifTonaj;
+  const tekHmUsd = tekHmKg * teklifHmFiyat;
+  const tekByEur = tekByKg * teklifBoyaFiyat;
+  const tekByUsd = tekByEur * eurUsd;
+  const tekYgUsd = tekYgKg * 2.80 * eurUsd;
+  const tekGenelUsd = teklifTonaj > 0 ? genelTopUsd * (teklifTonaj / aylikUretimKg) : 0;
+  const tekTopUsd = tekHmUsd + tekByUsd + tekYgUsd + tekGenelUsd;
+  const tekBirimUsd = teklifTonaj > 0 ? tekTopUsd / teklifTonaj : 0;
 
-    const hammaddeMaliyetUsd = hammaddeKg * hammaddeFiyatUsd;
-    const boyaMaliyetEur = boyaKg * urun.boyaFiyat;
-    const boyaMaliyetUsd = boyaMaliyetEur * eurUsd;
-    const yagMaliyetEur = yagKullanilanKg * urun.yagFiyat;
-    const yagMaliyetUsd = yagMaliyetEur * eurUsd;
-    const yagKayipMaliyetEur = yagKayipKg * urun.yagFiyat;
-
-    const toplamMaliyetUsd = hammaddeMaliyetUsd + boyaMaliyetUsd + yagMaliyetUsd;
-    const birimMaliyetNetUsd = netKg > 0 ? toplamMaliyetUsd / netKg : 0;
-    const birimMaliyetBrutUsd = brutKg > 0 ? toplamMaliyetUsd / brutKg : 0;
-    const fireMaliyetUsd = toplamMaliyetUsd - (birimMaliyetBrutUsd * netKg);
-    const fireYuzde = brutKg > 0 ? ((brutKg - netKg) / brutKg * 100) : 0;
-
-    return { netKg, brutKg, hammaddeKg, boyaKg, yagKullanilanKg, yagKalanKg, yagKayipKg, hammaddeMaliyetUsd, boyaMaliyetEur, boyaMaliyetUsd, yagMaliyetEur, yagMaliyetUsd, yagKayipMaliyetEur, toplamMaliyetUsd, birimMaliyetNetUsd, birimMaliyetBrutUsd, fireMaliyetUsd, fireYuzde, blendToplam, blendHatali };
-  };
-
-  const tumHesaplar = URUN_MALIYET_DB.map(u => ({ ...u, ...hesapla(u) }));
-  const eskiOrtBoyaFiyat = tumHesaplar.reduce((s, u) => s + u.boyaFiyat, 0) / tumHesaplar.length;
+  const maliyetPasta = [
+    { name: "Hammadde", value: topHmUsd, color: "#f59e0b" },
+    { name: "Boya", value: topByUsd, color: "#8b5cf6" },
+    { name: "Yag", value: topYgUsd, color: "#06b6d4" },
+    { name: "Iscilik", value: genelGiderler.iscilikTry / usdTry, color: "#10b981" },
+    { name: "Elektrik", value: genelGiderler.elektrikTry / usdTry, color: "#ef4444" },
+    { name: "Dogalgaz", value: genelGiderler.dogalgazTry / usdTry, color: "#ec4899" },
+    { name: "Diger", value: (genelGiderler.suTry + genelGiderler.bakim + genelGiderler.diger) / usdTry, color: "#6b7280" },
+  ];
 
   return (
     <div className="space-y-5">
-      {/* Eski vs Yeni Sistem Uyarisi */}
-      <div className="bg-gradient-to-r from-red-50 to-orange-50 border-2 border-red-300 rounded-xl p-4">
-        <div className="flex items-start gap-3">
-          <AlertTriangle size={22} className="text-red-600 shrink-0 mt-0.5" />
-          <div>
-            <h3 className="font-bold text-red-900 text-sm">Eski Sistem Hatasi: Boyalar Ortalama Maliyet ile Hesaplaniyordu!</h3>
-            <p className="text-xs text-red-700 mt-1">Eski sistemde tum boyalar ortalama €{eskiOrtBoyaFiyat.toFixed(2)}/kg ile hesaplaniyordu. Gercekte beyaz/bej boya €3-4, koyu renkler €9-12. Bu yeni sistem <strong>her rengin gercek boya fiyatini</strong> kullanarak dogru maliyet hesaplar.</p>
-          </div>
-        </div>
+      {/* Tab Secimi */}
+      <div className="flex gap-2">
+        {[
+          { id: "aylik", label: "Aylik Maliyet Hesabi", icon: Calendar },
+          { id: "teklif", label: "Yeni Is Teklif Hesaplayici", icon: FileText },
+          { id: "urun", label: "Urun Bazli Maliyet", icon: Scale },
+        ].map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === t.id ? "bg-blue-600 text-white" : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"}`}>
+            <t.icon size={15} /> {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* Doviz & Hammadde Ayarlari */}
+      {/* Doviz Kurlari */}
       <div className="bg-white rounded-xl border border-gray-200 p-4">
-        <SectionHeader icon={Settings} title="Doviz Kuru & Hammadde Fiyati" subtitle="Elle girilen sabit kurlar — gerektiginde guncelleyin" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <SectionHeader icon={Settings} title="Doviz Kurlari" subtitle="Tum hesaplamalarda kullanilir" />
+        <div className="grid grid-cols-3 gap-4">
           {[
             { label: "EUR/USD", value: eurUsd, set: setEurUsd, step: 0.01 },
             { label: "EUR/TRY", value: eurTry, set: setEurTry, step: 0.10 },
             { label: "USD/TRY", value: usdTry, set: setUsdTry, step: 0.10 },
-            { label: "Hammadde (PP) $/kg", value: hammaddeFiyatUsd, set: setHammaddeFiyatUsd, step: 0.01 },
-            { label: "Yag Kayip Orani %", value: yagKayipOrani, set: setYagKayipOrani, step: 5 },
           ].map((item, i) => (
             <div key={i} className="flex flex-col gap-1">
               <label className="text-xs font-medium text-gray-600">{item.label}</label>
@@ -281,298 +298,326 @@ const BirimMaliyetPage = () => {
             </div>
           ))}
         </div>
-        <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
-          <strong>Doteco Paneli:</strong> Blend A1 (hammadde) + A3 (boya) = %100. Yag (spin finish) karisim disinda ayrica eklenir.
-          <br/><strong>Yag Kaybi:</strong> Uygulanan yagin ~%{yagKayipOrani}'i islemler sirasinda akip gider (yag amaci dokuyu yumusatmak, iplige nufuz etmek degil). Maliyet hesabinda kullanilan yagin TAMAMI sayilir cunku alim maliyeti %100'dur.
-        </div>
       </div>
 
-      {/* Hammadde Kilo/Fiyat Girişi */}
-      <Modal open={hmShow} onClose={() => setHmShow(false)} title="Hammadde Ekle">
-        <div className="space-y-3">
-          <FF label="Hammadde Adi"><input value={hmForm.ad} onChange={e => setHmForm({...hmForm, ad: e.target.value})} className={ic} placeholder="ör: NATPET" /></FF>
-          <div className="grid grid-cols-2 gap-3">
-            <FF label="Miktar (kg)"><input type="number" value={hmForm.kg} onChange={e => setHmForm({...hmForm, kg: e.target.value})} className={ic} /></FF>
-            <FF label="Fiyat ($/kg)"><input type="number" step="0.01" value={hmForm.fiyatUsd} onChange={e => setHmForm({...hmForm, fiyatUsd: e.target.value})} className={ic} /></FF>
-          </div>
-          <BtnSave onClick={hmEkle} />
-        </div>
-      </Modal>
-      <Modal open={byShow} onClose={() => setByShow(false)} title="Boya Ekle">
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <FF label="Boya Kodu"><input value={byForm.kod} onChange={e => setByForm({...byForm, kod: e.target.value})} className={ic} placeholder="ör: CLARIANT 123" /></FF>
-            <FF label="Renk"><input value={byForm.renk} onChange={e => setByForm({...byForm, renk: e.target.value})} className={ic} placeholder="ör: BORDO" /></FF>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <FF label="Miktar (kg)"><input type="number" value={byForm.kg} onChange={e => setByForm({...byForm, kg: e.target.value})} className={ic} /></FF>
-            <FF label="Fiyat (€/kg)"><input type="number" step="0.01" value={byForm.fiyatEur} onChange={e => setByForm({...byForm, fiyatEur: e.target.value})} className={ic} /></FF>
-          </div>
-          <BtnSave onClick={byEkle} />
-        </div>
-      </Modal>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Hammadde Kilo/Fiyat */}
+      {/* ═══ AYLIK MALİYET TAB ═══ */}
+      {tab === "aylik" && (<>
+        {/* Ay Secimi ve Uretim */}
         <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <SectionHeader icon={Package} title="Hammadde Kilo & Fiyat Girisi" subtitle="Kullanilan hammaddeler ve birim fiyatlari"
-            action={<button onClick={() => setHmShow(true)} className="flex items-center gap-2 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-700"><Plus size={14} /> Ekle</button>} />
-          <table className="w-full text-xs">
-            <thead><tr className="bg-gray-50 border-b border-gray-200">
-              <th className="text-left p-2 font-semibold text-gray-600">Hammadde</th>
-              <th className="text-right p-2 font-semibold text-gray-600">Miktar (kg)</th>
-              <th className="text-right p-2 font-semibold text-gray-600">Fiyat ($/kg)</th>
-              <th className="text-right p-2 font-semibold text-gray-600">Toplam ($)</th>
-              <th className="w-8"></th>
-            </tr></thead>
-            <tbody>
-              {hammaddeGirisler.map(h => (
+          <SectionHeader icon={Calendar} title="Aylik Maliyet Ozeti" subtitle={`${aylikAy} donemi icin toplam fabrika maliyeti`} />
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <FF label="Donem (Ay)"><input type="month" value={aylikAy} onChange={e => setAylikAy(e.target.value)} className={ic} /></FF>
+            <FF label="Aylik Toplam Uretim (kg)"><input type="number" value={aylikUretimKg} onChange={e => setAylikUretimKg(parseFloat(e.target.value)||0)} className={ic} /></FF>
+          </div>
+          {/* Ozet Kartlar */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <StatCard icon={Package} label="Hammadde" value={`$${(topHmUsd/1000).toFixed(0)}K`} unit="" color="amber" sub={`${topHmKg.toLocaleString()} kg`} />
+            <StatCard icon={Droplets} label="Boya" value={`€${(topByEur/1000).toFixed(0)}K`} unit="" color="purple" sub={`${topByKg.toFixed(0)} kg`} />
+            <StatCard icon={Layers} label="Yag" value={`€${(topYgEur/1000).toFixed(0)}K`} unit="" color="cyan" sub={`${topYgKg.toFixed(0)} kg`} />
+            <StatCard icon={Users} label="Genel Gider" value={`₺${(genelTopTry/1000).toFixed(0)}K`} unit="" color="green" sub="iscilik+enerji+diger" />
+          </div>
+        </div>
+
+        {/* Hammadde Tablosu */}
+        <Modal open={hmShow} onClose={() => setHmShow(false)} title="Hammadde Ekle">
+          <div className="space-y-3">
+            <FF label="Hammadde Adi"><input value={hmForm.ad} onChange={e => setHmForm({...hmForm, ad: e.target.value})} className={ic} placeholder="ör: NATPET" /></FF>
+            <div className="grid grid-cols-2 gap-3">
+              <FF label="Miktar (kg)"><input type="number" value={hmForm.kg} onChange={e => setHmForm({...hmForm, kg: e.target.value})} className={ic} /></FF>
+              <FF label="Fiyat ($/kg)"><input type="number" step="0.01" value={hmForm.fiyatUsd} onChange={e => setHmForm({...hmForm, fiyatUsd: e.target.value})} className={ic} /></FF>
+            </div>
+            <BtnSave onClick={hmEkle} />
+          </div>
+        </Modal>
+        <Modal open={byShow} onClose={() => setByShow(false)} title="Boya Ekle">
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <FF label="Boya Kodu"><input value={byForm.kod} onChange={e => setByForm({...byForm, kod: e.target.value})} className={ic} /></FF>
+              <FF label="Renk"><input value={byForm.renk} onChange={e => setByForm({...byForm, renk: e.target.value})} className={ic} /></FF>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <FF label="Miktar (kg)"><input type="number" value={byForm.kg} onChange={e => setByForm({...byForm, kg: e.target.value})} className={ic} /></FF>
+              <FF label="Fiyat (€/kg)"><input type="number" step="0.01" value={byForm.fiyatEur} onChange={e => setByForm({...byForm, fiyatEur: e.target.value})} className={ic} /></FF>
+            </div>
+            <BtnSave onClick={byEkle} />
+          </div>
+        </Modal>
+        <Modal open={ygShow} onClose={() => setYgShow(false)} title="Yag Ekle">
+          <div className="space-y-3">
+            <FF label="Yag Adi"><input value={ygForm.ad} onChange={e => setYgForm({...ygForm, ad: e.target.value})} className={ic} /></FF>
+            <div className="grid grid-cols-2 gap-3">
+              <FF label="Miktar (kg)"><input type="number" value={ygForm.kg} onChange={e => setYgForm({...ygForm, kg: e.target.value})} className={ic} /></FF>
+              <FF label="Fiyat (€/kg)"><input type="number" step="0.01" value={ygForm.fiyatEur} onChange={e => setYgForm({...ygForm, fiyatEur: e.target.value})} className={ic} /></FF>
+            </div>
+            <BtnSave onClick={ygEkle} />
+          </div>
+        </Modal>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          {/* Hammadde */}
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <SectionHeader icon={Package} title="Hammadde" subtitle="Aylik alim"
+              action={<button onClick={() => setHmShow(true)} className="flex items-center gap-1 bg-amber-500 text-white px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-amber-600"><Plus size={13} /> Ekle</button>} />
+            <table className="w-full text-xs">
+              <thead><tr className="bg-gray-50 border-b"><th className="text-left p-1.5 font-semibold text-gray-600">Ad</th><th className="text-right p-1.5 font-semibold text-gray-600">kg</th><th className="text-right p-1.5 font-semibold text-gray-600">$/kg</th><th className="text-right p-1.5 font-semibold text-gray-600">Toplam</th><th className="w-6"></th></tr></thead>
+              <tbody>{hmData.map(h => (
                 <tr key={h.id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="p-2 font-medium">{h.ad}</td>
-                  <td className="p-2 text-right font-mono">{h.kg.toLocaleString()}</td>
-                  <td className="p-2 text-right font-mono">${h.fiyatUsd.toFixed(2)}</td>
-                  <td className="p-2 text-right font-mono font-semibold">${(h.kg * h.fiyatUsd).toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
-                  <td className="p-2 text-center"><DelBtn onClick={() => hmSil(h.id)} /></td>
+                  <td className="p-1.5 font-medium">{h.ad}</td>
+                  <td className="p-1.5 text-right font-mono">{h.kg.toLocaleString()}</td>
+                  <td className="p-1.5 text-right font-mono">${h.fiyatUsd.toFixed(2)}</td>
+                  <td className="p-1.5 text-right font-mono font-semibold">${(h.kg*h.fiyatUsd).toLocaleString(undefined,{maximumFractionDigits:0})}</td>
+                  <td className="p-1.5"><DelBtn onClick={() => { setHmData(hmData.filter(x=>x.id!==h.id)); showToast("Silindi"); }} /></td>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot><tr className="bg-amber-50 font-bold border-t-2 border-gray-300">
-              <td className="p-2">TOPLAM</td>
-              <td className="p-2 text-right font-mono">{toplamHammaddeKg.toLocaleString()} kg</td>
-              <td className="p-2 text-right font-mono text-amber-700">ort ${ortHammaddeFiyat.toFixed(3)}</td>
-              <td className="p-2 text-right font-mono">${toplamHammaddeMaliyet.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
-              <td></td>
-            </tr></tfoot>
-          </table>
-        </div>
-
-        {/* Boya Kilo/Fiyat */}
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <SectionHeader icon={Droplets} title="Boya Kilo & Fiyat Girisi" subtitle="Kullanilan boyalar ve birim fiyatlari"
-            action={<button onClick={() => setByShow(true)} className="flex items-center gap-2 bg-purple-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-purple-700"><Plus size={14} /> Ekle</button>} />
-          <table className="w-full text-xs">
-            <thead><tr className="bg-gray-50 border-b border-gray-200">
-              <th className="text-left p-2 font-semibold text-gray-600">Boya Kodu</th>
-              <th className="text-left p-2 font-semibold text-gray-600">Renk</th>
-              <th className="text-right p-2 font-semibold text-gray-600">Miktar (kg)</th>
-              <th className="text-right p-2 font-semibold text-gray-600">Fiyat (€/kg)</th>
-              <th className="text-right p-2 font-semibold text-gray-600">Toplam (€)</th>
-              <th className="w-8"></th>
-            </tr></thead>
-            <tbody>
-              {boyaGirisler.map(b => (
+              ))}</tbody>
+              <tfoot><tr className="bg-amber-50 font-bold border-t-2"><td className="p-1.5">TOPLAM</td><td className="p-1.5 text-right font-mono">{topHmKg.toLocaleString()}</td><td></td><td className="p-1.5 text-right font-mono">${topHmUsd.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td></td></tr></tfoot>
+            </table>
+          </div>
+          {/* Boya */}
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <SectionHeader icon={Droplets} title="Boya" subtitle="Aylik alim"
+              action={<button onClick={() => setByShow(true)} className="flex items-center gap-1 bg-purple-500 text-white px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-purple-600"><Plus size={13} /> Ekle</button>} />
+            <table className="w-full text-xs">
+              <thead><tr className="bg-gray-50 border-b"><th className="text-left p-1.5 font-semibold text-gray-600">Kod/Renk</th><th className="text-right p-1.5 font-semibold text-gray-600">kg</th><th className="text-right p-1.5 font-semibold text-gray-600">€/kg</th><th className="text-right p-1.5 font-semibold text-gray-600">Toplam</th><th className="w-6"></th></tr></thead>
+              <tbody>{byData.map(b => (
                 <tr key={b.id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="p-2 font-medium">{b.kod}</td>
-                  <td className="p-2">{b.renk}</td>
-                  <td className="p-2 text-right font-mono">{b.kg.toLocaleString()}</td>
-                  <td className="p-2 text-right font-mono">€{b.fiyatEur.toFixed(2)}</td>
-                  <td className="p-2 text-right font-mono font-semibold">€{(b.kg * b.fiyatEur).toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
-                  <td className="p-2 text-center"><DelBtn onClick={() => bySil(b.id)} /></td>
+                  <td className="p-1.5 font-medium">{b.renk || b.kod}</td>
+                  <td className="p-1.5 text-right font-mono">{b.kg.toLocaleString()}</td>
+                  <td className="p-1.5 text-right font-mono">€{b.fiyatEur.toFixed(2)}</td>
+                  <td className="p-1.5 text-right font-mono font-semibold">€{(b.kg*b.fiyatEur).toLocaleString(undefined,{maximumFractionDigits:0})}</td>
+                  <td className="p-1.5"><DelBtn onClick={() => { setByData(byData.filter(x=>x.id!==b.id)); showToast("Silindi"); }} /></td>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot><tr className="bg-purple-50 font-bold border-t-2 border-gray-300">
-              <td colSpan={2} className="p-2">TOPLAM</td>
-              <td className="p-2 text-right font-mono">{toplamBoyaKg.toLocaleString(undefined, {maximumFractionDigits: 1})} kg</td>
-              <td className="p-2 text-right font-mono text-purple-700">ort €{ortBoyaFiyat.toFixed(2)}</td>
-              <td className="p-2 text-right font-mono">€{toplamBoyaMaliyet.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
-              <td></td>
-            </tr></tfoot>
-          </table>
-        </div>
-      </div>
-
-      {/* ÜRÜN BAZLI MALİYET TABLOSU */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4">
-        <SectionHeader icon={Scale} title="Urun Bazli Gercek Maliyet Hesabi" subtitle="Her urunun kendi boya fiyatiyla hesaplanan birim maliyeti" />
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="text-left p-2 font-semibold text-gray-600">Grand Kodu</th>
-                <th className="text-center p-2 font-semibold text-gray-600">DTEX</th>
-                <th className="text-left p-2 font-semibold text-gray-600">Hammadde</th>
-                <th className="text-center p-2 font-semibold text-gray-600">Blend</th>
-                <th className="text-right p-2 font-semibold text-gray-600">Boya Fiyat</th>
-                <th className="text-right p-2 font-semibold text-gray-600 bg-blue-50">Uretim (kg)</th>
-                <th className="text-right p-2 font-semibold text-gray-600 bg-red-50">Fire (kg)</th>
-                <th className="text-right p-2 font-semibold text-gray-600">Fire %</th>
-                <th className="text-right p-2 font-semibold text-gray-600 bg-amber-50">Hammadde $</th>
-                <th className="text-right p-2 font-semibold text-gray-600 bg-purple-50">Boya €</th>
-                <th className="text-right p-2 font-semibold text-gray-600 bg-cyan-50">Yag €</th>
-                <th className="text-right p-2 font-semibold text-gray-600 bg-emerald-50">TOPLAM $</th>
-                <th className="text-right p-2 font-semibold text-gray-600 bg-emerald-100 font-bold">BİRİM $/kg</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tumHesaplar.map((r, i) => (
-                <tr key={r.id} className={`border-b border-gray-100 cursor-pointer transition-colors ${seciliUrun === r.id ? "bg-blue-50 border-blue-200" : "hover:bg-gray-50"}`}
-                  onClick={() => setSeciliUrun(seciliUrun === r.id ? null : r.id)}>
-                  <td className="p-2 font-medium text-gray-900">{r.grandKodu}</td>
-                  <td className="p-2 text-center text-gray-600">{r.dtex}</td>
-                  <td className="p-2 text-gray-600">{r.hammaddeTip}</td>
-                  <td className="p-2 text-center">
-                    <span className={`px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${r.blendHatali ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}>
-                      %{r.blendToplam}
-                    </span>
-                  </td>
-                  <td className="p-2 text-right font-mono text-purple-700 font-semibold">€{r.boyaFiyat.toFixed(2)}</td>
-                  <td className="p-2 text-right font-mono bg-blue-50">{r.netKg.toLocaleString()}</td>
-                  <td className="p-2 text-right font-mono bg-red-50">{Math.max(0, r.fireKg).toLocaleString()}</td>
-                  <td className={`p-2 text-right font-mono font-semibold ${r.fireYuzde > 5 ? "text-red-600" : r.fireYuzde > 3 ? "text-amber-600" : "text-gray-600"}`}>
-                    %{r.fireYuzde.toFixed(1)}
-                  </td>
-                  <td className="p-2 text-right font-mono bg-amber-50">${r.hammaddeMaliyetUsd.toFixed(0)}</td>
-                  <td className="p-2 text-right font-mono bg-purple-50">€{r.boyaMaliyetEur.toFixed(0)}</td>
-                  <td className="p-2 text-right font-mono bg-cyan-50">€{r.yagMaliyetEur.toFixed(0)}</td>
-                  <td className="p-2 text-right font-mono bg-emerald-50 font-semibold">${r.toplamMaliyetUsd.toFixed(0)}</td>
-                  <td className="p-2 text-right font-mono bg-emerald-100 font-bold text-emerald-800">${r.birimMaliyetNetUsd.toFixed(4)}</td>
+              ))}</tbody>
+              <tfoot><tr className="bg-purple-50 font-bold border-t-2"><td className="p-1.5">TOPLAM</td><td className="p-1.5 text-right font-mono">{topByKg.toFixed(0)}</td><td></td><td className="p-1.5 text-right font-mono">€{topByEur.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td></td></tr></tfoot>
+            </table>
+          </div>
+          {/* Yag */}
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <SectionHeader icon={Layers} title="Yag (Spin Finish)" subtitle="Aylik alim"
+              action={<button onClick={() => setYgShow(true)} className="flex items-center gap-1 bg-cyan-500 text-white px-2.5 py-1 rounded-lg text-xs font-medium hover:bg-cyan-600"><Plus size={13} /> Ekle</button>} />
+            <table className="w-full text-xs">
+              <thead><tr className="bg-gray-50 border-b"><th className="text-left p-1.5 font-semibold text-gray-600">Ad</th><th className="text-right p-1.5 font-semibold text-gray-600">kg</th><th className="text-right p-1.5 font-semibold text-gray-600">€/kg</th><th className="text-right p-1.5 font-semibold text-gray-600">Toplam</th><th className="w-6"></th></tr></thead>
+              <tbody>{yagData.map(y => (
+                <tr key={y.id} className="border-b border-gray-100 hover:bg-gray-50">
+                  <td className="p-1.5 font-medium">{y.ad}</td>
+                  <td className="p-1.5 text-right font-mono">{y.kg.toLocaleString()}</td>
+                  <td className="p-1.5 text-right font-mono">€{y.fiyatEur.toFixed(2)}</td>
+                  <td className="p-1.5 text-right font-mono font-semibold">€{(y.kg*y.fiyatEur).toLocaleString(undefined,{maximumFractionDigits:0})}</td>
+                  <td className="p-1.5"><DelBtn onClick={() => { setYagData(yagData.filter(x=>x.id!==y.id)); showToast("Silindi"); }} /></td>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="bg-gray-100 font-bold border-t-2 border-gray-300">
-                <td colSpan={5} className="p-2">TOPLAM / ORTALAMA</td>
-                <td className="p-2 text-right font-mono bg-blue-50">{tumHesaplar.reduce((s, r) => s + r.netKg, 0).toLocaleString()}</td>
-                <td className="p-2 text-right font-mono bg-red-50">{tumHesaplar.reduce((s, r) => s + Math.max(0, r.fireKg), 0).toLocaleString()}</td>
-                <td className="p-2 text-right font-mono">-</td>
-                <td className="p-2 text-right font-mono bg-amber-50">${tumHesaplar.reduce((s, r) => s + r.hammaddeMaliyetUsd, 0).toFixed(0)}</td>
-                <td className="p-2 text-right font-mono bg-purple-50">€{tumHesaplar.reduce((s, r) => s + r.boyaMaliyetEur, 0).toFixed(0)}</td>
-                <td className="p-2 text-right font-mono bg-cyan-50">€{tumHesaplar.reduce((s, r) => s + r.yagMaliyetEur, 0).toFixed(0)}</td>
-                <td className="p-2 text-right font-mono bg-emerald-50">${tumHesaplar.reduce((s, r) => s + r.toplamMaliyetUsd, 0).toFixed(0)}</td>
-                <td className="p-2 text-right font-mono bg-emerald-100">-</td>
-              </tr>
-            </tfoot>
-          </table>
+              ))}</tbody>
+              <tfoot><tr className="bg-cyan-50 font-bold border-t-2"><td className="p-1.5">TOPLAM</td><td className="p-1.5 text-right font-mono">{topYgKg.toFixed(0)}</td><td></td><td className="p-1.5 text-right font-mono">€{topYgEur.toLocaleString(undefined,{maximumFractionDigits:0})}</td><td></td></tr></tfoot>
+            </table>
+          </div>
         </div>
-      </div>
 
-      {/* Detay Paneli */}
-      {seciliUrun && (() => {
-        const u = tumHesaplar.find(r => r.id === seciliUrun);
-        if (!u) return null;
-        const eskiBoyaMaliyet = u.brutKg * (u.boyaOran / 100) * eskiOrtBoyaFiyat;
-        const eskiToplamUsd = u.hammaddeMaliyetUsd + (eskiBoyaMaliyet * eurUsd) + u.yagMaliyetUsd;
-        const eskiBirimUsd = u.netKg > 0 ? eskiToplamUsd / u.netKg : 0;
-        const farkUsd = u.birimMaliyetNetUsd - eskiBirimUsd;
-        const farkYuzde = eskiBirimUsd > 0 ? (farkUsd / eskiBirimUsd * 100) : 0;
-        return (
-          <div className="bg-white rounded-xl border-2 border-blue-300 p-5">
-            <SectionHeader icon={BarChart3} title={`Detay: ${u.grandKodu}`} subtitle="Eski (ortalama boya) vs Yeni (gercek boya) karsilastirmasi" />
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              {/* Malzeme Kirilim */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold text-gray-700 uppercase">Malzeme Kirilimi (Brut {u.brutKg.toLocaleString()} kg icin)</h4>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between p-2 bg-amber-50 rounded-lg">
-                    <div><div className="text-xs font-medium text-gray-900">Hammadde ({u.hammaddeTip})</div><div className="text-xs text-gray-500">%{u.hammaddeOran} x ${hammaddeFiyatUsd}/kg</div></div>
-                    <div className="text-right"><div className="font-mono font-bold text-sm">${u.hammaddeMaliyetUsd.toFixed(2)}</div><div className="text-xs text-gray-500">{u.hammaddeKg.toFixed(0)} kg</div></div>
-                  </div>
-                  <div className="flex items-center justify-between p-2 bg-purple-50 rounded-lg">
-                    <div><div className="text-xs font-medium text-gray-900">Boya ({u.boyaKodu})</div><div className="text-xs text-gray-500">%{u.boyaOran} x €{u.boyaFiyat}/kg</div></div>
-                    <div className="text-right"><div className="font-mono font-bold text-sm">€{u.boyaMaliyetEur.toFixed(2)}</div><div className="text-xs text-gray-500">{u.boyaKg.toFixed(0)} kg</div></div>
-                  </div>
-                  <div className="p-2 bg-cyan-50 rounded-lg">
-                    <div className="flex items-center justify-between">
-                      <div><div className="text-xs font-medium text-gray-900">Yag ({u.yagTip})</div><div className="text-xs text-gray-500">%{u.yagOran} x €{u.yagFiyat}/kg (blend disi)</div></div>
-                      <div className="text-right"><div className="font-mono font-bold text-sm">€{u.yagMaliyetEur.toFixed(2)}</div><div className="text-xs text-gray-500">{u.yagKullanilanKg.toFixed(0)} kg kullanilan</div></div>
-                    </div>
-                    <div className="mt-1.5 pt-1.5 border-t border-cyan-200 grid grid-cols-2 gap-2 text-xs">
-                      <div className="bg-white rounded p-1.5"><span className="text-gray-500">Urunde kalan:</span> <span className="font-mono font-bold text-emerald-700">{u.yagKalanKg.toFixed(0)} kg (%{100-yagKayipOrani})</span></div>
-                      <div className="bg-white rounded p-1.5"><span className="text-gray-500">Kayip (akinti):</span> <span className="font-mono font-bold text-red-600">{u.yagKayipKg.toFixed(0)} kg (%{yagKayipOrani})</span></div>
-                    </div>
-                    <div className="mt-1 text-xs text-cyan-600">Kayip yag maliyeti: €{u.yagKayipMaliyetEur.toFixed(2)} (bu da uretime yansir)</div>
-                  </div>
-                </div>
-                <div className="border-t pt-2 flex justify-between font-bold">
-                  <span className="text-sm">Toplam Malzeme</span>
-                  <span className="font-mono text-blue-700">${u.toplamMaliyetUsd.toFixed(2)}</span>
-                </div>
+        {/* Genel Giderler */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <SectionHeader icon={Users} title="Genel Giderler (Aylik)" subtitle="Iscilik, enerji ve diger sabit giderler — TL olarak giriniz" />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              { label: "Iscilik (₺)", key: "iscilikTry" },
+              { label: "Elektrik (₺)", key: "elektrikTry" },
+              { label: "Su (₺)", key: "suTry" },
+              { label: "Dogalgaz (₺)", key: "dogalgazTry" },
+              { label: "Bakim/Onarim (₺)", key: "bakim" },
+              { label: "Diger (₺)", key: "diger" },
+            ].map(g => (
+              <div key={g.key} className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-gray-600">{g.label}</label>
+                <input type="number" step="1000" value={genelGiderler[g.key]} onChange={e => setGenelGiderler({...genelGiderler, [g.key]: parseFloat(e.target.value)||0})}
+                  className="px-3 py-2 border border-gray-200 rounded-lg text-sm font-mono text-right focus:ring-2 focus:ring-blue-500 focus:outline-none" />
               </div>
+            ))}
+          </div>
+          <div className="mt-3 p-3 bg-gray-50 rounded-lg flex items-center justify-between">
+            <span className="text-sm font-semibold text-gray-700">Genel Gider Toplam</span>
+            <div className="text-right">
+              <span className="font-mono font-bold text-lg">₺{genelTopTry.toLocaleString()}</span>
+              <span className="text-xs text-gray-500 ml-2">(${genelTopUsd.toLocaleString(undefined,{maximumFractionDigits:0})})</span>
+            </div>
+          </div>
+        </div>
 
-              {/* Eski vs Yeni Karsilastirma */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold text-gray-700 uppercase">Eski vs Yeni Maliyet</h4>
-                <div className="space-y-2">
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                    <div className="text-xs text-red-600 font-medium mb-1">ESKİ SİSTEM (Ortalama Boya €{eskiOrtBoyaFiyat.toFixed(2)}/kg)</div>
-                    <div className="text-xl font-bold font-mono text-red-800">${eskiBirimUsd.toFixed(4)} <span className="text-xs font-normal">/kg</span></div>
-                    <div className="text-xs text-red-500 mt-1">Toplam: ${eskiToplamUsd.toFixed(0)}</div>
+        {/* TOPLAM MALİYET SONUCU */}
+        <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-5 text-white">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="text-lg font-bold">Aylik Toplam Fabrika Maliyeti</h3>
+              <p className="text-blue-200 text-xs">{aylikAy} donemi — {aylikUretimKg.toLocaleString()} kg uretim</p>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-bold font-mono">${topMaliyetUsd.toLocaleString(undefined,{maximumFractionDigits:0})}</div>
+              <div className="text-blue-200 text-sm font-mono">₺{(topMaliyetUsd * usdTry).toLocaleString(undefined,{maximumFractionDigits:0})}</div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="bg-white/15 rounded-lg p-3 text-center">
+              <div className="text-xs text-blue-200">Birim Maliyet (USD)</div>
+              <div className="text-xl font-bold font-mono">${birimMaliyetUsd.toFixed(3)}/kg</div>
+            </div>
+            <div className="bg-white/15 rounded-lg p-3 text-center">
+              <div className="text-xs text-blue-200">Birim Maliyet (TRY)</div>
+              <div className="text-xl font-bold font-mono">₺{birimMaliyetTry.toFixed(2)}/kg</div>
+            </div>
+            <div className="bg-white/15 rounded-lg p-3 text-center">
+              <div className="text-xs text-blue-200">Ton Basi Maliyet</div>
+              <div className="text-xl font-bold font-mono">${(birimMaliyetUsd*1000).toFixed(0)}/ton</div>
+            </div>
+            <div className="bg-white/15 rounded-lg p-3 text-center">
+              <div className="text-xs text-blue-200">Malzeme / Genel</div>
+              <div className="text-xl font-bold font-mono">{genelTopUsd > 0 ? ((topHmUsd+topByUsd+topYgUsd)/genelTopUsd).toFixed(1) : "-"}x</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Maliyet Dagilimi Grafik */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <SectionHeader icon={BarChart3} title="Maliyet Dagilimi" subtitle="Kalem bazli paylari" />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <ResponsiveContainer width="100%" height={260}>
+              <PieChart>
+                <Pie data={maliyetPasta} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({name,percent}) => `${name} %${(percent*100).toFixed(0)}`} labelLine={true} style={{fontSize:11}}>
+                  {maliyetPasta.map((d,i) => <Cell key={i} fill={d.color} />)}
+                </Pie>
+                <Tooltip formatter={(v) => `$${v.toLocaleString(undefined,{maximumFractionDigits:0})}`} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="space-y-2">
+              {maliyetPasta.map((m,i) => (
+                <div key={i} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full" style={{backgroundColor: m.color}}></div>
+                    <span className="text-xs font-medium">{m.name}</span>
                   </div>
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-                    <div className="text-xs text-emerald-600 font-medium mb-1">YENİ SİSTEM (Gercek Boya €{u.boyaFiyat}/kg)</div>
-                    <div className="text-xl font-bold font-mono text-emerald-800">${u.birimMaliyetNetUsd.toFixed(4)} <span className="text-xs font-normal">/kg</span></div>
-                    <div className="text-xs text-emerald-500 mt-1">Toplam: ${u.toplamMaliyetUsd.toFixed(0)}</div>
-                  </div>
-                  <div className={`p-3 rounded-lg border-2 text-center ${farkUsd > 0 ? "bg-red-50 border-red-300" : "bg-emerald-50 border-emerald-300"}`}>
-                    <div className="text-xs text-gray-600 mb-1">FARK (Birim Maliyet)</div>
-                    <div className={`text-lg font-bold font-mono ${farkUsd > 0 ? "text-red-700" : "text-emerald-700"}`}>
-                      {farkUsd > 0 ? "+" : ""}{farkUsd.toFixed(4)} $/kg ({farkYuzde > 0 ? "+" : ""}{farkYuzde.toFixed(1)}%)
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">{farkUsd > 0 ? "Eski sistem bu urunu UCUZ gosteriyordu!" : "Eski sistem bu urunu PAHALI gosteriyordu!"}</div>
+                  <div className="text-right">
+                    <span className="font-mono text-xs font-bold">${m.value.toLocaleString(undefined,{maximumFractionDigits:0})}</span>
+                    <span className="text-xs text-gray-500 ml-2">%{topMaliyetUsd > 0 ? (m.value/topMaliyetUsd*100).toFixed(1) : 0}</span>
                   </div>
                 </div>
-              </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </>)}
 
-              {/* Fire Maliyeti */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold text-gray-700 uppercase">Fire Etkisi</h4>
-                <div className="p-3 bg-gray-50 rounded-lg space-y-2">
-                  <div className="flex justify-between text-xs"><span className="text-gray-600">Brut Uretim (hammadde harcanan)</span><span className="font-mono font-bold">{u.brutKg.toLocaleString()} kg</span></div>
-                  <div className="flex justify-between text-xs"><span className="text-gray-600">Net Uretim (satilabilir)</span><span className="font-mono font-bold text-emerald-700">{u.netKg.toLocaleString()} kg</span></div>
-                  <div className="flex justify-between text-xs"><span className="text-gray-600">Fire</span><span className="font-mono font-bold text-red-600">{Math.max(0, u.fireKg).toLocaleString()} kg (%{u.fireYuzde.toFixed(1)})</span></div>
-                  <div className="border-t pt-2 mt-2">
-                    <div className="flex justify-between text-xs"><span className="text-gray-600">Birim Maliyet (brut bazli)</span><span className="font-mono">${u.birimMaliyetBrutUsd.toFixed(4)}/kg</span></div>
-                    <div className="flex justify-between text-xs font-bold"><span className="text-gray-900">Birim Maliyet (net bazli, fire dahil)</span><span className="font-mono text-red-700">${u.birimMaliyetNetUsd.toFixed(4)}/kg</span></div>
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1 bg-amber-50 p-2 rounded">
-                    Fire maliyeti: Brut icin harcanan malzeme ile net cikarintiyi kiyasladigimizda, fire nedeniyle kg basi <strong>${(u.birimMaliyetNetUsd - u.birimMaliyetBrutUsd).toFixed(4)}</strong> ek maliyet olusuyor.
-                  </div>
+      {/* ═══ TEKLİF HESAPLAYICI TAB ═══ */}
+      {tab === "teklif" && (<>
+        <div className="bg-white rounded-xl border border-gray-200 p-5">
+          <SectionHeader icon={FileText} title="Yeni Is Teklif Hesaplayici" subtitle="Siparis geldiginde ne kadar malzeme gerekecek ve maliyeti ne olacak" />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+            <FF label="Siparis Tonaji (kg)"><input type="number" value={teklifTonaj} onChange={e => setTeklifTonaj(parseFloat(e.target.value)||0)} className={ic} /></FF>
+            <FF label="Urun Tipi / DTEX"><input value={teklifDtex} onChange={e => setTeklifDtex(e.target.value)} className={ic} /></FF>
+            <FF label="Boya Orani (%)"><input type="number" step="0.1" value={teklifBoyaOran} onChange={e => setTeklifBoyaOran(parseFloat(e.target.value)||0)} className={ic} /></FF>
+            <FF label="Boya Fiyati (€/kg)"><input type="number" step="0.1" value={teklifBoyaFiyat} onChange={e => setTeklifBoyaFiyat(parseFloat(e.target.value)||0)} className={ic} /></FF>
+            <FF label="Yag Orani (%)"><input type="number" step="0.1" value={teklifYagOran} onChange={e => setTeklifYagOran(parseFloat(e.target.value)||0)} className={ic} /></FF>
+            <FF label="Tahmini Fire (%)"><input type="number" step="0.5" value={teklifFireOran} onChange={e => setTeklifFireOran(parseFloat(e.target.value)||0)} className={ic} /></FF>
+            <FF label="Hammadde Fiyati ($/kg)"><input type="number" step="0.01" value={teklifHmFiyat} onChange={e => setTeklifHmFiyat(parseFloat(e.target.value)||0)} className={ic} /></FF>
+          </div>
+        </div>
+
+        {/* Teklif Sonuc */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 className="font-bold text-gray-900 mb-3">Malzeme Ihtiyaci</h3>
+            <div className="space-y-2">
+              {[
+                { label: "Net Siparis", value: `${teklifTonaj.toLocaleString()} kg`, color: "bg-blue-50 text-blue-700" },
+                { label: "Brut Uretim (fire dahil)", value: `${tekBrutKg.toFixed(0).toLocaleString()} kg`, color: "bg-gray-50 text-gray-700" },
+                { label: "Hammadde Gerekli", value: `${tekHmKg.toFixed(0)} kg`, color: "bg-amber-50 text-amber-700", icon: Package },
+                { label: "Boya Gerekli", value: `${tekByKg.toFixed(1)} kg`, color: "bg-purple-50 text-purple-700", icon: Droplets },
+                { label: "Yag Gerekli", value: `${tekYgKg.toFixed(1)} kg`, color: "bg-cyan-50 text-cyan-700", icon: Layers },
+                { label: "Tahmini Fire", value: `${tekFireKg.toFixed(0)} kg (%${teklifFireOran})`, color: "bg-red-50 text-red-700" },
+              ].map((r,i) => (
+                <div key={i} className={`flex items-center justify-between p-2.5 rounded-lg text-xs font-medium ${r.color}`}>
+                  <div className="flex items-center gap-2">{r.icon && <r.icon size={14} />}<span>{r.label}</span></div>
+                  <span className="font-mono font-bold">{r.value}</span>
                 </div>
-                <div className="p-3 bg-blue-50 rounded-lg">
-                  <div className="text-xs text-blue-600 mb-1 font-medium">Bu Siparisin TL Karsiligi</div>
-                  <div className="flex justify-between text-xs"><span>Toplam Maliyet (USD)</span><span className="font-mono">${u.toplamMaliyetUsd.toFixed(2)}</span></div>
-                  <div className="flex justify-between text-xs"><span>Toplam Maliyet (TRY)</span><span className="font-mono font-bold">₺{(u.toplamMaliyetUsd * usdTry).toFixed(2)}</span></div>
-                  <div className="flex justify-between text-xs"><span>Birim (TRY/kg)</span><span className="font-mono font-bold">₺{(u.birimMaliyetNetUsd * usdTry).toFixed(2)}</span></div>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 className="font-bold text-gray-900 mb-3">Maliyet Tahmini</h3>
+            <div className="space-y-2">
+              {[
+                { label: "Hammadde Maliyeti", value: `$${tekHmUsd.toLocaleString(undefined,{maximumFractionDigits:0})}`, sub: `${tekHmKg.toFixed(0)} kg x $${teklifHmFiyat}/kg` },
+                { label: "Boya Maliyeti", value: `€${tekByEur.toLocaleString(undefined,{maximumFractionDigits:0})} ($${tekByUsd.toFixed(0)})`, sub: `${tekByKg.toFixed(1)} kg x €${teklifBoyaFiyat}/kg` },
+                { label: "Yag Maliyeti", value: `$${tekYgUsd.toFixed(0)}`, sub: `${tekYgKg.toFixed(1)} kg x €2.80/kg` },
+                { label: "Genel Gider Payi", value: `$${tekGenelUsd.toFixed(0)}`, sub: `uretim oranina gore` },
+              ].map((r,i) => (
+                <div key={i} className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
+                  <div><div className="text-xs font-medium text-gray-900">{r.label}</div><div className="text-xs text-gray-500">{r.sub}</div></div>
+                  <span className="font-mono font-bold text-sm">{r.value}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 p-4 bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg text-white">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-xs text-emerald-100">Toplam Tahmini Maliyet</div>
+                  <div className="text-2xl font-bold font-mono">${tekTopUsd.toLocaleString(undefined,{maximumFractionDigits:0})}</div>
+                  <div className="text-xs text-emerald-200">₺{(tekTopUsd*usdTry).toLocaleString(undefined,{maximumFractionDigits:0})}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-emerald-100">Birim Maliyet</div>
+                  <div className="text-xl font-bold font-mono">${tekBirimUsd.toFixed(3)}/kg</div>
+                  <div className="text-xs text-emerald-200">₺{(tekBirimUsd*usdTry).toFixed(2)}/kg</div>
                 </div>
               </div>
             </div>
           </div>
-        );
-      })()}
+        </div>
+      </>)}
 
-      {/* Boya Fiyat Karsilastirma Grafik */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4">
-        <SectionHeader icon={BarChart3} title="Boya Fiyat Farklari — Neden Ortalama Alinmamali" subtitle="Her rengin gercek boya fiyati vs eski ortalama" />
-        <ResponsiveContainer width="100%" height={250}>
-          <BarChart data={tumHesaplar} barGap={4}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-            <XAxis dataKey="grandKodu" tick={{ fontSize: 9 }} angle={-20} textAnchor="end" height={60} />
-            <YAxis tick={{ fontSize: 10 }} tickFormatter={v => `€${v}`} />
-            <Tooltip formatter={(v, name) => [`€${v.toFixed(2)}/kg`, name]} />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
-            <Bar dataKey="boyaFiyat" name="Gercek Boya Fiyat" fill="#8b5cf6" radius={[3, 3, 0, 0]} />
-            <Bar dataKey={() => eskiOrtBoyaFiyat} name="Eski Ortalama" fill="#ef4444" radius={[3, 3, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-        <div className="mt-2 grid grid-cols-3 gap-3">
-          <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
-            <div className="text-xs text-purple-600">En Ucuz Boya</div>
-            <div className="font-bold text-purple-800">€{Math.min(...tumHesaplar.map(u => u.boyaFiyat)).toFixed(2)}/kg</div>
-            <div className="text-xs text-purple-500">{tumHesaplar.find(u => u.boyaFiyat === Math.min(...tumHesaplar.map(u2 => u2.boyaFiyat)))?.grandKodu}</div>
-          </div>
-          <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
-            <div className="text-xs text-red-600">En Pahali Boya</div>
-            <div className="font-bold text-red-800">€{Math.max(...tumHesaplar.map(u => u.boyaFiyat)).toFixed(2)}/kg</div>
-            <div className="text-xs text-red-500">{tumHesaplar.find(u => u.boyaFiyat === Math.max(...tumHesaplar.map(u2 => u2.boyaFiyat)))?.grandKodu}</div>
-          </div>
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-center">
-            <div className="text-xs text-amber-600">Fiyat Farki (min-max)</div>
-            <div className="font-bold text-amber-800">{((Math.max(...tumHesaplar.map(u => u.boyaFiyat)) / Math.min(...tumHesaplar.map(u => u.boyaFiyat))) * 100 - 100).toFixed(0)}%</div>
-            <div className="text-xs text-amber-500">Ortalama almak bu kadar yaniltici!</div>
+      {/* ═══ URUN BAZLI TAB ═══ */}
+      {tab === "urun" && (<>
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <SectionHeader icon={Scale} title="Urun Bazli Maliyet" subtitle="Her urunun kendi boya fiyatiyla hesaplanan birim maliyeti" />
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead><tr className="bg-gray-50 border-b border-gray-200">
+                <th className="text-left p-2 font-semibold text-gray-600">Grand Kodu</th>
+                <th className="text-center p-2 font-semibold text-gray-600">DTEX</th>
+                <th className="text-left p-2 font-semibold text-gray-600">Hammadde</th>
+                <th className="text-right p-2 font-semibold text-gray-600">Boya €/kg</th>
+                <th className="text-right p-2 font-semibold text-gray-600 bg-blue-50">Uretim kg</th>
+                <th className="text-right p-2 font-semibold text-gray-600 bg-red-50">Fire kg</th>
+                <th className="text-right p-2 font-semibold text-gray-600 bg-emerald-100 font-bold">Birim $/kg</th>
+              </tr></thead>
+              <tbody>{URUN_MALIYET_DB.map(u => {
+                const net = u.uretilenNet; const brut = net + Math.max(0, u.fireKg);
+                const hmU = brut*(u.hammaddeOran/100)*1.05; const byU = brut*(u.boyaOran/100)*u.boyaFiyat*eurUsd; const ygU = brut*(u.yagOran/100)*2.80*eurUsd;
+                const tot = hmU+byU+ygU; const bir = net>0?tot/net:0;
+                return (
+                  <tr key={u.id} className="border-b border-gray-100 hover:bg-gray-50">
+                    <td className="p-2 font-medium">{u.grandKodu}</td>
+                    <td className="p-2 text-center text-gray-600">{u.dtex}</td>
+                    <td className="p-2 text-gray-600">{u.hammaddeTip}</td>
+                    <td className="p-2 text-right font-mono text-purple-700">€{u.boyaFiyat.toFixed(2)}</td>
+                    <td className="p-2 text-right font-mono bg-blue-50">{net.toLocaleString()}</td>
+                    <td className="p-2 text-right font-mono bg-red-50">{Math.max(0,u.fireKg).toLocaleString()}</td>
+                    <td className="p-2 text-right font-mono bg-emerald-100 font-bold text-emerald-800">${bir.toFixed(4)}</td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
           </div>
         </div>
-      </div>
+
+        {/* Boya Fiyat Karsilastirma */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <SectionHeader icon={BarChart3} title="Boya Fiyat Karsilastirmasi" subtitle="Her rengin boya fiyati" />
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={URUN_MALIYET_DB} barGap={4}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis dataKey="grandKodu" tick={{ fontSize: 9 }} angle={-20} textAnchor="end" height={60} />
+              <YAxis tick={{ fontSize: 10 }} tickFormatter={v => `€${v}`} />
+              <Tooltip formatter={(v) => [`€${Number(v).toFixed(2)}/kg`]} />
+              <Bar dataKey="boyaFiyat" name="Boya Fiyat" fill="#8b5cf6" radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </>)}
     </div>
   );
 };
