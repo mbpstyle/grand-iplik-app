@@ -71,9 +71,11 @@ const ic = "w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:out
 const BtnSave = ({ onClick, label = "Kaydet" }) => <button onClick={onClick} className="w-full bg-blue-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-blue-700 mt-3">{label}</button>;
 const DelBtn = ({ onClick }) => <button onClick={onClick} className="text-gray-300 hover:text-red-500 transition-colors"><Trash2 size={13} /></button>;
 
-// ─── TOAST CONTEXT (app-level) ───
+// ─── TOAST & NAV CONTEXT (app-level) ───
 let _setToastGlobal = null;
 const showToast = (msg) => _setToastGlobal && _setToastGlobal({ msg, ts: Date.now() });
+let _setPageGlobal = null;
+const goToPage = (pageId) => _setPageGlobal && _setPageGlobal(pageId);
 
 // ─── SAMPLE DATA ───
 const HAMMADDE_DATA = [
@@ -185,6 +187,38 @@ const BirimMaliyetPage = () => {
   const [yagKayipOrani, setYagKayipOrani] = useState(70);
   const [seciliUrun, setSeciliUrun] = useState(null);
 
+  // Hammadde kilo/fiyat girişleri
+  const [hammaddeGirisler, setHammaddeGirisler] = useState([
+    { id: 1, ad: "NATPET", kg: 472000, fiyatUsd: 1.05 },
+    { id: 2, ad: "EPP", kg: 11500, fiyatUsd: 1.12 },
+    { id: 3, ad: "BASELL", kg: 0, fiyatUsd: 1.18 },
+  ]);
+  const [hmShow, setHmShow] = useState(false);
+  const [hmForm, setHmForm] = useState({ ad: "", kg: 0, fiyatUsd: 1.0 });
+
+  // Boya kilo/fiyat girişleri
+  const [boyaGirisler, setBoyaGirisler] = useState([
+    { id: 1, kod: "CLARIANT 82332872", renk: "CEVİZ", kg: 108, fiyatEur: 4.96 },
+    { id: 2, kod: "BN8581181", renk: "A.YESİL", kg: 114.8, fiyatEur: 5.40 },
+    { id: 3, kod: "CLARIANT 12333541", renk: "KREM", kg: 102.8, fiyatEur: 3.00 },
+    { id: 4, kod: "AVIENT bordo", renk: "BORDO", kg: 113, fiyatEur: 9.05 },
+    { id: 5, kod: "KRITILEN 4410", renk: "SİYAH", kg: 85, fiyatEur: 12.00 },
+  ]);
+  const [byShow, setByShow] = useState(false);
+  const [byForm, setByForm] = useState({ kod: "", renk: "", kg: 0, fiyatEur: 0 });
+
+  const hmEkle = () => { setHammaddeGirisler([...hammaddeGirisler, { ...hmForm, id: Date.now(), kg: parseFloat(hmForm.kg) || 0, fiyatUsd: parseFloat(hmForm.fiyatUsd) || 0 }]); setHmShow(false); showToast("Hammadde eklendi"); setHmForm({ ad: "", kg: 0, fiyatUsd: 1.0 }); };
+  const hmSil = (id) => { setHammaddeGirisler(hammaddeGirisler.filter(h => h.id !== id)); showToast("Hammadde silindi"); };
+  const byEkle = () => { setBoyaGirisler([...boyaGirisler, { ...byForm, id: Date.now(), kg: parseFloat(byForm.kg) || 0, fiyatEur: parseFloat(byForm.fiyatEur) || 0 }]); setByShow(false); showToast("Boya eklendi"); setByForm({ kod: "", renk: "", kg: 0, fiyatEur: 0 }); };
+  const bySil = (id) => { setBoyaGirisler(boyaGirisler.filter(b => b.id !== id)); showToast("Boya silindi"); };
+
+  const toplamHammaddeKg = hammaddeGirisler.reduce((s, h) => s + h.kg, 0);
+  const toplamHammaddeMaliyet = hammaddeGirisler.reduce((s, h) => s + h.kg * h.fiyatUsd, 0);
+  const ortHammaddeFiyat = toplamHammaddeKg > 0 ? toplamHammaddeMaliyet / toplamHammaddeKg : 0;
+  const toplamBoyaKg = boyaGirisler.reduce((s, b) => s + b.kg, 0);
+  const toplamBoyaMaliyet = boyaGirisler.reduce((s, b) => s + b.kg * b.fiyatEur, 0);
+  const ortBoyaFiyat = toplamBoyaKg > 0 ? toplamBoyaMaliyet / toplamBoyaKg : 0;
+
   const hesapla = (urun) => {
     const netKg = urun.uretilenNet;
     const brutKg = netKg + Math.max(0, urun.fireKg);
@@ -250,6 +284,101 @@ const BirimMaliyetPage = () => {
         <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
           <strong>Doteco Paneli:</strong> Blend A1 (hammadde) + A3 (boya) = %100. Yag (spin finish) karisim disinda ayrica eklenir.
           <br/><strong>Yag Kaybi:</strong> Uygulanan yagin ~%{yagKayipOrani}'i islemler sirasinda akip gider (yag amaci dokuyu yumusatmak, iplige nufuz etmek degil). Maliyet hesabinda kullanilan yagin TAMAMI sayilir cunku alim maliyeti %100'dur.
+        </div>
+      </div>
+
+      {/* Hammadde Kilo/Fiyat Girişi */}
+      <Modal open={hmShow} onClose={() => setHmShow(false)} title="Hammadde Ekle">
+        <div className="space-y-3">
+          <FF label="Hammadde Adi"><input value={hmForm.ad} onChange={e => setHmForm({...hmForm, ad: e.target.value})} className={ic} placeholder="ör: NATPET" /></FF>
+          <div className="grid grid-cols-2 gap-3">
+            <FF label="Miktar (kg)"><input type="number" value={hmForm.kg} onChange={e => setHmForm({...hmForm, kg: e.target.value})} className={ic} /></FF>
+            <FF label="Fiyat ($/kg)"><input type="number" step="0.01" value={hmForm.fiyatUsd} onChange={e => setHmForm({...hmForm, fiyatUsd: e.target.value})} className={ic} /></FF>
+          </div>
+          <BtnSave onClick={hmEkle} />
+        </div>
+      </Modal>
+      <Modal open={byShow} onClose={() => setByShow(false)} title="Boya Ekle">
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <FF label="Boya Kodu"><input value={byForm.kod} onChange={e => setByForm({...byForm, kod: e.target.value})} className={ic} placeholder="ör: CLARIANT 123" /></FF>
+            <FF label="Renk"><input value={byForm.renk} onChange={e => setByForm({...byForm, renk: e.target.value})} className={ic} placeholder="ör: BORDO" /></FF>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <FF label="Miktar (kg)"><input type="number" value={byForm.kg} onChange={e => setByForm({...byForm, kg: e.target.value})} className={ic} /></FF>
+            <FF label="Fiyat (€/kg)"><input type="number" step="0.01" value={byForm.fiyatEur} onChange={e => setByForm({...byForm, fiyatEur: e.target.value})} className={ic} /></FF>
+          </div>
+          <BtnSave onClick={byEkle} />
+        </div>
+      </Modal>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Hammadde Kilo/Fiyat */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <SectionHeader icon={Package} title="Hammadde Kilo & Fiyat Girisi" subtitle="Kullanilan hammaddeler ve birim fiyatlari"
+            action={<button onClick={() => setHmShow(true)} className="flex items-center gap-2 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-700"><Plus size={14} /> Ekle</button>} />
+          <table className="w-full text-xs">
+            <thead><tr className="bg-gray-50 border-b border-gray-200">
+              <th className="text-left p-2 font-semibold text-gray-600">Hammadde</th>
+              <th className="text-right p-2 font-semibold text-gray-600">Miktar (kg)</th>
+              <th className="text-right p-2 font-semibold text-gray-600">Fiyat ($/kg)</th>
+              <th className="text-right p-2 font-semibold text-gray-600">Toplam ($)</th>
+              <th className="w-8"></th>
+            </tr></thead>
+            <tbody>
+              {hammaddeGirisler.map(h => (
+                <tr key={h.id} className="border-b border-gray-100 hover:bg-gray-50">
+                  <td className="p-2 font-medium">{h.ad}</td>
+                  <td className="p-2 text-right font-mono">{h.kg.toLocaleString()}</td>
+                  <td className="p-2 text-right font-mono">${h.fiyatUsd.toFixed(2)}</td>
+                  <td className="p-2 text-right font-mono font-semibold">${(h.kg * h.fiyatUsd).toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+                  <td className="p-2 text-center"><DelBtn onClick={() => hmSil(h.id)} /></td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr className="bg-amber-50 font-bold border-t-2 border-gray-300">
+              <td className="p-2">TOPLAM</td>
+              <td className="p-2 text-right font-mono">{toplamHammaddeKg.toLocaleString()} kg</td>
+              <td className="p-2 text-right font-mono text-amber-700">ort ${ortHammaddeFiyat.toFixed(3)}</td>
+              <td className="p-2 text-right font-mono">${toplamHammaddeMaliyet.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+              <td></td>
+            </tr></tfoot>
+          </table>
+        </div>
+
+        {/* Boya Kilo/Fiyat */}
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <SectionHeader icon={Droplets} title="Boya Kilo & Fiyat Girisi" subtitle="Kullanilan boyalar ve birim fiyatlari"
+            action={<button onClick={() => setByShow(true)} className="flex items-center gap-2 bg-purple-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-purple-700"><Plus size={14} /> Ekle</button>} />
+          <table className="w-full text-xs">
+            <thead><tr className="bg-gray-50 border-b border-gray-200">
+              <th className="text-left p-2 font-semibold text-gray-600">Boya Kodu</th>
+              <th className="text-left p-2 font-semibold text-gray-600">Renk</th>
+              <th className="text-right p-2 font-semibold text-gray-600">Miktar (kg)</th>
+              <th className="text-right p-2 font-semibold text-gray-600">Fiyat (€/kg)</th>
+              <th className="text-right p-2 font-semibold text-gray-600">Toplam (€)</th>
+              <th className="w-8"></th>
+            </tr></thead>
+            <tbody>
+              {boyaGirisler.map(b => (
+                <tr key={b.id} className="border-b border-gray-100 hover:bg-gray-50">
+                  <td className="p-2 font-medium">{b.kod}</td>
+                  <td className="p-2">{b.renk}</td>
+                  <td className="p-2 text-right font-mono">{b.kg.toLocaleString()}</td>
+                  <td className="p-2 text-right font-mono">€{b.fiyatEur.toFixed(2)}</td>
+                  <td className="p-2 text-right font-mono font-semibold">€{(b.kg * b.fiyatEur).toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+                  <td className="p-2 text-center"><DelBtn onClick={() => bySil(b.id)} /></td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr className="bg-purple-50 font-bold border-t-2 border-gray-300">
+              <td colSpan={2} className="p-2">TOPLAM</td>
+              <td className="p-2 text-right font-mono">{toplamBoyaKg.toLocaleString(undefined, {maximumFractionDigits: 1})} kg</td>
+              <td className="p-2 text-right font-mono text-purple-700">ort €{ortBoyaFiyat.toFixed(2)}</td>
+              <td className="p-2 text-right font-mono">€{toplamBoyaMaliyet.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
+              <td></td>
+            </tr></tfoot>
+          </table>
         </div>
       </div>
 
@@ -1037,21 +1166,24 @@ const DashboardPage = () => {
         <SectionHeader icon={Bell} title="Uyarilar" />
         <div className="space-y-2">
           {[
-            { type: "error", msg: "2000-PUN fire orani %6.35 — hedef %4 ustunde!" },
-            { type: "error", msg: "Plansiz makine durusu: N1 EXT2 — 85 dk (iplik kopma)" },
-            { type: "warning", msg: "1 adet is emri onay bekliyor — IE-2026-0413" },
-            { type: "warning", msg: "EPP stoku 11.5 ton — planlama icin kontrol edin" },
-            { type: "info", msg: "CPC214-02X K.GRI siparisi %90.7 tamamlandi" },
-            { type: "success", msg: "NATPET stok seviyesi yeterli — 472 ton mevcut" },
+            { type: "error", msg: "2000-PUN fire orani %6.35 — hedef %4 ustunde!", hedef: "rapor" },
+            { type: "error", msg: "Plansiz makine durusu: N1 EXT2 — 85 dk (iplik kopma)", hedef: "durus" },
+            { type: "warning", msg: "1 adet is emri onay bekliyor — IE-2026-0413", hedef: "isemri" },
+            { type: "warning", msg: "EPP stoku 11.5 ton — planlama icin kontrol edin", hedef: "hammadde" },
+            { type: "info", msg: "CPC214-02X K.GRI siparisi %90.7 tamamlandi", hedef: "siparis" },
+            { type: "success", msg: "NATPET stok seviyesi yeterli — 472 ton mevcut", hedef: "hammadde" },
           ].map((a, i) => (
-            <div key={i} className={`flex items-start gap-2 p-2.5 rounded-lg text-xs ${
-              a.type === "error" ? "bg-red-50 border border-red-200 text-red-700" :
-              a.type === "warning" ? "bg-amber-50 border border-amber-200 text-amber-700" :
-              a.type === "success" ? "bg-emerald-50 border border-emerald-200 text-emerald-700" :
-              "bg-blue-50 border border-blue-200 text-blue-700"
+            <button key={i} onClick={() => { goToPage(a.hedef); showToast(`${a.hedef.charAt(0).toUpperCase() + a.hedef.slice(1)} sayfasina yonlendirildi`); }}
+              className={`w-full text-left flex items-start gap-2 p-2.5 rounded-lg text-xs cursor-pointer transition-all hover:scale-[1.01] hover:shadow-sm ${
+              a.type === "error" ? "bg-red-50 border border-red-200 text-red-700 hover:bg-red-100" :
+              a.type === "warning" ? "bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100" :
+              a.type === "success" ? "bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100" :
+              "bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100"
             }`}>
-              <AlertTriangle size={14} className="shrink-0 mt-0.5" />{a.msg}
-            </div>
+              <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+              <div className="flex-1">{a.msg}</div>
+              <ChevronRight size={14} className="shrink-0 mt-0.5 opacity-50" />
+            </button>
           ))}
         </div>
       </div>
@@ -1459,8 +1591,19 @@ export default function App() {
   const [page, setPage] = useState("dashboard");
   const [sb, setSb] = useState(true);
   const [toast, setToast] = useState(null);
+  const [bildirimOpen, setBildirimOpen] = useState(false);
   _setToastGlobal = setToast;
+  _setPageGlobal = setPage;
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(null), 3000); return () => clearTimeout(t); } }, [toast]);
+
+  const BILDIRIMLER = [
+    { type: "error", msg: "2000-PUN fire orani %6.35 — hedef %4 ustunde!", hedef: "rapor" },
+    { type: "error", msg: "Plansiz makine durusu: N1 EXT2 — 85 dk (iplik kopma)", hedef: "durus" },
+    { type: "warning", msg: "1 adet is emri onay bekliyor — IE-2026-0413", hedef: "isemri" },
+    { type: "warning", msg: "EPP stoku 11.5 ton — planlama icin kontrol edin", hedef: "hammadde" },
+    { type: "info", msg: "CPC214-02X K.GRI siparisi %90.7 tamamlandi", hedef: "siparis" },
+    { type: "success", msg: "NATPET stok seviyesi yeterli — 472 ton mevcut", hedef: "hammadde" },
+  ];
 
   const pages = { dashboard: DashboardPage, planlama: PlanlamaPage, isemri: IsEmriPage, vardiya: VardiyaPage, dtex: OrtDtexPage, durus: MakineDurusPage, hammadde: HammaddePage, siparis: SiparisPage, boya: BoyaPage, maliyet: BirimMaliyetPage, rapor: RaporPage };
   const Page = pages[page] || DashboardPage;
@@ -1507,7 +1650,34 @@ export default function App() {
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs text-gray-500">{new Date().toLocaleDateString("tr-TR", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</span>
-            <div className="relative"><Bell size={18} className="text-gray-500" /><span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center" style={{fontSize:9}}>3</span></div>
+            <div className="relative">
+              <button onClick={() => setBildirimOpen(!bildirimOpen)} className="relative p-1.5 rounded-lg hover:bg-gray-100 transition-colors">
+                <Bell size={18} className="text-gray-500" />
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center" style={{fontSize:9}}>{BILDIRIMLER.filter(b => b.type === "error" || b.type === "warning").length}</span>
+              </button>
+              {bildirimOpen && (
+                <div className="absolute right-0 top-10 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 z-50 overflow-hidden">
+                  <div className="p-3 border-b border-gray-200 flex items-center justify-between">
+                    <h3 className="font-bold text-sm text-gray-900">Bildirimler</h3>
+                    <button onClick={() => setBildirimOpen(false)} className="text-gray-400 hover:text-gray-600"><XCircle size={16} /></button>
+                  </div>
+                  <div className="max-h-72 overflow-y-auto">
+                    {BILDIRIMLER.map((b, i) => (
+                      <button key={i} onClick={() => { setPage(b.hedef); setBildirimOpen(false); showToast(`${NAV_ITEMS.find(n => n.id === b.hedef)?.label} sayfasina yonlendirildi`); }}
+                        className={`w-full text-left flex items-start gap-2 p-3 text-xs border-b border-gray-100 hover:bg-gray-50 transition-colors ${
+                          b.type === "error" ? "text-red-700" : b.type === "warning" ? "text-amber-700" : b.type === "success" ? "text-emerald-700" : "text-blue-700"
+                        }`}>
+                        <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+                        <div>
+                          <div>{b.msg}</div>
+                          <div className="text-gray-400 mt-0.5">{NAV_ITEMS.find(n => n.id === b.hedef)?.label} →</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold">OC</div>
               <div className="text-xs"><div className="font-semibold text-gray-700">Orhan Cengiz</div><div className="text-gray-400">Fabrika Muduru</div></div>
